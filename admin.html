@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#111; color:#fff; display:flex; justify-content:center; padding:40px 16px; }
+  .box { width:100%; max-width:420px; display:flex; flex-direction:column; gap:12px; }
+  input, button { padding:12px; border-radius:8px; border:1px solid #444; background:#1c1c1c; color:#fff; font-size:15px; }
+  button { background:#2d7ff9; border:none; cursor:pointer; }
+  .msg { min-height:20px; font-size:14px; }
+  #panel { display:none; }
+</style>
+</head>
+<body>
+  <!-- Step 1: password -->
+  <div class="box" id="login">
+    <h2>Admin Login</h2>
+    <input id="password" type="password" placeholder="Password">
+    <button id="loginBtn">Enter</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <!-- Step 2: Roblox target -->
+  <div class="box" id="panel">
+    <h2>Roblox Target</h2>
+    <input id="link" placeholder="https://www.roblox.com/share?code=...&type=ExperienceInvite">
+    <button id="save">Save</button>
+    <button id="genBtn">Generate Link</button>
+    <div class="msg" id="msg"></div>
+    <div class="msg">V1</div>
+    <div class="msg" id="preview"></div>
+    <button id="copyBtn" style="display:none;">Copy</button>
+    <div class="msg">V2</div>
+    <div class="msg" id="preview2"></div>
+    <button id="copyBtn2" style="display:none;">Copy</button>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let pass = "";
+
+    function parseLink(text) {
+      return { link: text.trim() };
+    }
+
+    async function login() {
+      $("loginMsg").textContent = "Checking...";
+      const res = await fetch("/api/target", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: $("password").value, check: true })
+      });
+      if (!res.ok) { $("loginMsg").textContent = "Wrong password"; return; }
+      pass = $("password").value;
+      $("login").style.display = "none";
+      $("panel").style.display = "flex";
+      const d = await (await fetch("/api/target", { cache: "no-store" })).json();
+      if (d.link) {
+        $("link").value = d.link;
+      }
+    }
+
+    const WORDS = ["Fool","Boom","Shadow","Ninja","Ghost","Turbo","Royal","Cyber","Frost","Blaze",
+      "Storm","Venom","Pixel","Nova","Rogue","Crimson","Titan","Lunar","Echo","Chaos"];
+
+    function randomWord() {
+      return WORDS[Math.floor(Math.random() * WORDS.length)];
+    }
+
+    function makeId() {
+      const num = Math.floor(Math.random() * 999) + 1;
+      return randomWord() + randomWord() + "SAB" + num;
+    }
+
+    let currentPreview = "";
+    let currentPreview2 = "";
+
+    $("copyBtn").onclick = async () => {
+      if (!currentPreview) return;
+      await navigator.clipboard.writeText(currentPreview);
+      $("copyBtn").textContent = "Copied ✅";
+      setTimeout(() => { $("copyBtn").textContent = "Copy"; }, 1200);
+    };
+
+    $("copyBtn2").onclick = async () => {
+      if (!currentPreview2) return;
+      await navigator.clipboard.writeText(currentPreview2);
+      $("copyBtn2").textContent = "Copied ✅";
+      setTimeout(() => { $("copyBtn2").textContent = "Copy"; }, 1200);
+    };
+
+    $("loginBtn").onclick = login;
+    $("password").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+
+    $("save").onclick = async () => {
+      const t = parseLink($("link").value);
+      if (!t.link) { $("msg").textContent = "Paste a Roblox invite link first"; return; }
+      $("msg").textContent = "Saving...";
+      const res = await fetch("/api/target", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ link: t.link, password: pass })
+      });
+      $("msg").textContent = res.ok ? "Saved ✅" : "Error: " + (await res.text());
+    };
+
+    $("genBtn").onclick = () => {
+      const id = makeId();
+
+      currentPreview = "https://tiktok-live-com.netlify.app/?@" + id;
+      $("preview").textContent = currentPreview;
+      $("copyBtn").style.display = "block";
+
+      const displayText2 = "vt.tiktok.com/@" + id;
+      currentPreview2 = "[" + displayText2 + "](https://tiktok-live-com.netlify.app/?" + id + ")";
+      $("preview2").textContent = currentPreview2;
+      $("copyBtn2").style.display = "block";
+    };
+  </script>
+</body>
+</html>
